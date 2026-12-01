@@ -7,16 +7,29 @@ on:
     branches: [main]
 
 jobs:
+  # Lint + lógica pura + Worker + manifiesto offline al día. Rápido.
   unit-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            cloudflare/package-lock.json
       - run: npm ci
+      - run: npm ci
+        working-directory: cloudflare
+      - run: npm run lint
       - run: npm test
+      # vendor/ y precache-manifest.js se versionan: si alguien cambió un
+      # archivo sin correr `npm run build`, esto lo detecta.
+      - name: Build reproducible (sin cambios pendientes)
+        run: |
+          npm run build
+          git diff --exit-code -- vendor precache-manifest.js
 
   ui-tests:
     runs-on: ubuntu-latest
@@ -24,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium

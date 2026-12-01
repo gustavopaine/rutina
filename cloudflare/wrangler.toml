@@ -11,42 +11,16 @@ kv_namespaces = [
   { binding = "SUBSCRIPTIONS", id = "5adb4684db5f488cbe13fc3d6ec554cd" }
 ]
 
-# Horarios de los bloques Lunes-Viernes (ya definidos en app.js), en UTC.
+# Versión 3: UN solo cron cada 15 minutos. El Worker se fija en los horarios
+# que manda la app (hora de inicio de cada bloque, editable desde Rutina →
+# ⚙️ Editar bloques) cuáles arrancan en esa ventana, y a las 8:00 ART
+# (11:00 UTC) revisa los cumpleaños. Antes eran 5 crons fijos (el máximo
+# del plan free) con horarios hardcodeados; el código todavía entiende esos
+# crons viejos por si se despliega sin actualizar este archivo, pero los
+# horarios personalizados solo funcionan con éste.
 # Argentina es UTC-3 fijo (sin horario de verano desde 2009).
-#   Mañana 6:00  ART -> 09:00 UTC
-#   Tarde  12:30 ART -> 15:30 UTC
-#   Noche  19:00 ART -> 22:00 UTC
-#   Aviso de cumpleaños (Nivel 17) 8:00 ART -> 11:00 UTC
-# Fin de semana (Nivel 18) — horarios propios, más tarde que los de semana
-# porque esos bloques son "Libre" en la rutina:
-#   Mañana 9:00  ART -> 12:00 UTC (mismo día, sáb/dom)
-#   Tarde  14:00 ART -> 17:00 UTC (mismo día, sáb/dom)
-#   Noche  21:00 ART -> 00:00 UTC del día siguiente (cruza medianoche UTC:
-#     sábado 21:00 ART = domingo 00:00 UTC, domingo 21:00 ART = lunes
-#     00:00 UTC — por eso el cron dispara domingo y lunes en UTC, no
-#     sábado/domingo).
-# IMPORTANTE (Nivel 18, encontrado al agregar los crons de fin de semana):
-# Cloudflare numera el día de semana 1=domingo..7=sábado, DISTINTO del
-# estándar 0=domingo..6=sábado — "1-5" no es lunes-viernes acá, es
-# domingo-jueves. Se usan siempre abreviaturas de 3 letras (MON, TUE, ...)
-# para evitar esta ambigüedad, incluso en los crons de semana que ya
-# estaban (se corrigieron de "1-5" a "MON-FRI" en esta misma pasada).
-#
-# El plan free de Cloudflare permite 5 Cron Triggers POR CUENTA (no por
-# Worker) — con 3 de semana + 1 de cumpleaños ya usábamos 4, así que el
-# fin de semana entero va en UN solo cron combinado (no uno por bloque):
-# dispara a las 00:00, 12:00 y 17:00 UTC en sábado, domingo y lunes (9
-# combinaciones), y el código en worker.js decide con la hora/día ART real
-# cuál de los 6 disparos válidos es (o no hace nada en los otros 3,
-# subproducto inevitable de cruzar horas×días en un solo cron).
 [triggers]
-crons = [
-  "0 9 * * MON-FRI",
-  "30 15 * * MON-FRI",
-  "0 22 * * MON-FRI",
-  "0 11 * * *",
-  "0 0,12,17 * * SAT,SUN,MON",
-]
+crons = ["*/15 * * * *"]
 
 # Públicas, no secretas: la public key VAPID viaja igual dentro de app.js.
 # VAPID_PRIVATE_KEY se setea aparte con `wrangler secret put`, nunca acá.

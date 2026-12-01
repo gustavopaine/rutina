@@ -21,4 +21,17 @@ async function reloadApp(page) {
   await waitAppReady(page);
 }
 
-module.exports = { gotoApp, reloadApp, waitAppReady };
+// Respaldo, recordatorios y frases viven en Ajustes (botón ⚙️ del encabezado).
+async function openSettings(page) {
+  const btn = page.locator('#settingsBtn');
+  if ((await btn.getAttribute('aria-pressed')) !== 'true') await btn.click();
+  await page.locator('#st-look-title').waitFor();
+}
+
+async function openPhrasesEditor(page) {
+  await openSettings(page);
+  const details = page.locator('#phrasesDetails');
+  if (!(await details.evaluate((el) => el.open))) await page.locator('#phrasesDetails summary').click();
+}
+
+module.exports = { gotoApp, reloadApp, waitAppReady, openSettings, openPhrasesEditor };

@@ -26,7 +26,7 @@
 
   function daysUntilInfo(month, day, now){
     const today = new Date(now || Date.now()); today.setHours(0,0,0,0);
-    let year = today.getFullYear();
+    const year = today.getFullYear();
     let target = new Date(year, month-1, day); target.setHours(0,0,0,0);
     if (target < today) target = new Date(year+1, month-1, day);
     const diff = Math.round((target - today) / 86400000);
@@ -369,7 +369,151 @@
     return 'No pude acceder a la ubicación. Revisá los permisos del navegador.';
   }
 
-  const api = { haversine, formatDuration, daysUntilInfo, sortBirthdaysByNextOccurrence, todayKey, isoDate, geolocationErrorMessage, escapeHtml, urlBase64ToUint8Array, computeStreak, weeklyForgivesRemaining, STREAK_FORGIVE_PER_WEEK, totalWalkDistanceKm, bestWalkDistanceKm, walkDistanceThisWeek, walkDistanceThisMonth, walkStreakDays, songOfTheDay, clothingSuggestion, mondayOfWeek, averagePeriodLengthDays, averageCycleLengthDays, currentCycleDay, predictNextPeriod, predictFertileWindow, cyclePhase, periodLengthDays, pickRandomPhrase };
+
+  // =====================================================================
+  // Estadísticas (Etapa 3). Registro diario: { 'AAAA-MM-DD': { d, t, m } }
+  // d = tareas hechas, t = total de ese día, m = ids no hechas.
+  // =====================================================================
+
+  // Porcentaje 0-100 de una entrada del registro, o null si no hay datos.
+  function dayCompletionPct(entry){
+    if (!entry || !entry.t) return null;
+    return Math.max(0, Math.min(100, Math.round(entry.d / entry.t * 100)));
+  }
+
+  // La racha consecutiva más larga dentro de un conjunto de fechas ISO.
+  function longestStreak(isoDates){
+    const sorted = [...new Set(isoDates)].filter(Boolean).sort();
+    let best = 0, run = 0, prev = null;
+    sorted.forEach(iso => {
+      run = prev && addDaysIso(prev, 1) === iso ? run + 1 : 1;
+      if (run > best) best = run;
+      prev = iso;
+    });
+    return best;
+  }
+
+  // Grilla de un mes calendario, semanas de lunes a domingo. Cada celda:
+  // { iso, day, inMonth }. Siempre semanas completas (4 a 6 filas).
+  function buildMonthGrid(year, monthIndex){
+    const first = new Date(year, monthIndex, 1);
+    const start = mondayOfWeek(first);
+    const weeks = [];
+    let cursor = start;
+    do {
+      const week = [];
+      for (let i = 0; i < 7; i++){
+        const day = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + i);
+        week.push({ iso: isoDate(day), day: day.getDate(), inMonth: day.getMonth() === monthIndex });
+      }
+      weeks.push(week);
+      cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7);
+    } while (cursor.getMonth() === monthIndex && cursor.getFullYear() === year);
+    return weeks;
+  }
+
+  // Resumen de cumplimiento entre dos fechas (inclusive). goalPct: desde qué
+  // porcentaje un día cuenta como "cumplido".
+  function completionSummary(log, fromIso, toIso, goalPct = 100){
+    let daysWithData = 0, goalDays = 0, pctSum = 0;
+    Object.keys(log || {}).forEach(iso => {
+      if (iso < fromIso || iso > toIso) return;
+      const pct = dayCompletionPct(log[iso]);
+      if (pct === null) return;
+      daysWithData++;
+      pctSum += pct;
+      if (pct >= goalPct) goalDays++;
+    });
+    return { daysWithData, goalDays, avgPct: daysWithData ? Math.round(pctSum / daysWithData) : 0 };
+  }
+
+  // Promedio de cumplimiento por día de la semana (0 = lunes ... 6 = domingo).
+  function weekdayCompletion(log, fromIso){
+    const sums = Array(7).fill(0), counts = Array(7).fill(0);
+    Object.keys(log || {}).forEach(iso => {
+      if (fromIso && iso < fromIso) return;
+      const pct = dayCompletionPct(log[iso]);
+      if (pct === null) return;
+      const idx = mondayOffset(parseIsoDate(iso));
+      sums[idx] += pct; counts[idx]++;
+    });
+    return sums.map((s, i) => ({ weekday: i, avgPct: counts[i] ? Math.round(s / counts[i]) : null, days: counts[i] }));
+  }
+
+  // Tareas que más veces quedaron sin hacer desde una fecha.
+  function mostMissedItems(log, fromIso, limit = 5){
+    const counts = new Map();
+    Object.keys(log || {}).forEach(iso => {
+      if (fromIso && iso < fromIso) return;
+      const missed = log[iso] && Array.isArray(log[iso].m) ? log[iso].m : [];
+      missed.forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
+    });
+    return [...counts.entries()]
+      .map(([id, count]) => ({ id, count }))
+      .sort((a, b) => b.count - a.count || (a.id < b.id ? -1 : 1))
+      .slice(0, limit);
+  }
+
+  // Km y cantidad de caminatas por semana, de la más vieja a la actual.
+  function weeklyWalkTotals(history, now, weeks = 8){
+    const currentMonday = mondayOfWeek(now);
+    const out = [];
+    for (let w = weeks - 1; w >= 0; w--){
+      const start = new Date(currentMonday.getFullYear(), currentMonday.getMonth(), currentMonday.getDate() - 7 * w);
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+      let km = 0, count = 0;
+      (history || []).forEach(s => {
+        if (typeof s.timestamp !== 'number' || s.mode === 'vehicle') return;
+        if (s.timestamp >= start.getTime() && s.timestamp < end.getTime()){
+          const v = parseFloat(s.distanceKm);
+          if (Number.isFinite(v)){ km += v; count++; }
+        }
+      });
+      out.push({ weekStartIso: isoDate(start), km: Math.round(km * 100) / 100, count });
+    }
+    return out;
+  }
+
+  // "HH:MM" -> minutos desde medianoche, o null si no es una hora válida.
+  function parseTimeHHMM(str){
+    const m = /^\s*(\d{1,2}):(\d{2})\s*$/.exec(String(str || ''));
+    if (!m) return null;
+    const h = Number(m[1]), min = Number(m[2]);
+    if (h > 23 || min > 59) return null;
+    return h * 60 + min;
+  }
+
+  // Índice del bloque en curso según su hora de inicio ("start": "HH:MM"),
+  // o -1 si ninguno tiene hora o todavía no arrancó el primero.
+  function currentBlockIndex(blocks, now){
+    const minutes = now.getHours() * 60 + now.getMinutes();
+    let idx = -1, best = -1;
+    (blocks || []).forEach((b, i) => {
+      const start = parseTimeHHMM(b && b.start);
+      if (start !== null && start <= minutes && start >= best){ best = start; idx = i; }
+    });
+    return idx;
+  }
+
+  // Validación de una rutina completa (importada, restaurada o editada).
+  // Devuelve una lista de problemas; vacía = válida.
+  function validateRoutine(routine, order){
+    const problems = [];
+    if (!routine || typeof routine !== 'object') return ['La rutina no es un objeto'];
+    order.forEach(key => {
+      const day = routine[key];
+      if (!day || !Array.isArray(day.blocks)){ problems.push(`Falta el día ${key}`); return; }
+      day.blocks.forEach((b, bi) => {
+        if (!b || typeof b.title !== 'string' || !b.title.trim()) problems.push(`${key}: bloque ${bi + 1} sin nombre`);
+        if (b && b.start && parseTimeHHMM(b.start) === null) problems.push(`${key}: hora de inicio inválida en "${b.title}"`);
+        if (!b || !Array.isArray(b.items)) { problems.push(`${key}: bloque ${bi + 1} sin tareas`); return; }
+        b.items.forEach(it => { if (!it || typeof it.id !== 'string' || typeof it.t !== 'string') problems.push(`${key}: tarea inválida`); });
+      });
+    });
+    return problems;
+  }
+
+  const api = { haversine, formatDuration, daysUntilInfo, sortBirthdaysByNextOccurrence, todayKey, isoDate, geolocationErrorMessage, escapeHtml, urlBase64ToUint8Array, computeStreak, weeklyForgivesRemaining, STREAK_FORGIVE_PER_WEEK, totalWalkDistanceKm, bestWalkDistanceKm, walkDistanceThisWeek, walkDistanceThisMonth, walkStreakDays, songOfTheDay, clothingSuggestion, mondayOfWeek, averagePeriodLengthDays, averageCycleLengthDays, currentCycleDay, predictNextPeriod, predictFertileWindow, cyclePhase, periodLengthDays, pickRandomPhrase, addDaysIso, dayCompletionPct, longestStreak, buildMonthGrid, completionSummary, weekdayCompletion, mostMissedItems, weeklyWalkTotals, parseTimeHHMM, currentBlockIndex, validateRoutine };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RutinaLogic = api;
 

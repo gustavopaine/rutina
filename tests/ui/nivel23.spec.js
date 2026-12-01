@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { gotoApp, reloadApp } = require('./helpers');
+const { gotoApp, reloadApp, openPhrasesEditor } = require('./helpers');
 
 test.describe('nombre editable', () => {
   test.beforeEach(async ({ page }) => {
@@ -53,13 +53,14 @@ test.describe('frases motivacionales', () => {
   });
 
   test('la primera vez siembra el banco con las frases curadas', async ({ page }) => {
+    await openPhrasesEditor(page); // v3: el banco se edita desde Ajustes
     const count = await page.locator('#phraseItemsList .lib-item').count();
     expect(count).toBeGreaterThan(20);
   });
 
   test('agregar, editar y borrar una frase propia', async ({ page }) => {
     // Nivel 23.1: la edición vive colapsada por defecto — hay que abrirla.
-    await page.locator('#phrasesDetails summary').click();
+    await openPhrasesEditor(page);
     await page.locator('#phraseTextInput').fill('Frase de prueba nivel 23');
     await page.locator('#phraseFormSubmit').click();
     await expect(page.getByText('Frase de prueba nivel 23')).toBeVisible();
@@ -77,14 +78,14 @@ test.describe('frases motivacionales', () => {
   });
 
   test('los cambios en el banco persisten entre recargas', async ({ page }) => {
-    await page.locator('#phrasesDetails summary').click();
+    await openPhrasesEditor(page);
     await page.locator('#phraseTextInput').fill('Frase persistente');
     await page.locator('#phraseFormSubmit').click();
     await expect(page.getByText('Frase persistente')).toBeVisible();
 
     await reloadApp(page);
     // El desplegable vuelve a arrancar cerrado en cada carga fresca.
-    await page.locator('#phrasesDetails summary').click();
+    await openPhrasesEditor(page);
     await expect(page.getByText('Frase persistente')).toBeVisible();
   });
 
@@ -126,7 +127,7 @@ test.describe('edición del banco de frases: colapsada, no ocupa espacio visible
   });
 
   test('tocar el resumen "Editar banco de frases" abre el listado y el formulario', async ({ page }) => {
-    await page.locator('#phrasesDetails summary').click();
+    await openPhrasesEditor(page);
     await expect(page.locator('#phraseItemsList .lib-item').first()).toBeVisible();
     await expect(page.locator('#phraseTextInput')).toBeVisible();
   });
@@ -233,7 +234,7 @@ test.describe('exportar / importar incluye nombre y frases', () => {
     await expect(page.locator('#userNameDisplay')).toHaveText('Nombre Importado');
     // Nivel 23.1: el listado de frases vive colapsado por defecto — abrirlo
     // para poder verificar que la frase importada está ahí.
-    await page.locator('#phrasesDetails summary').click();
+    await openPhrasesEditor(page);
     await expect(page.getByText('Frase importada de prueba')).toBeVisible();
   });
 });
