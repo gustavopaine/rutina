@@ -19,9 +19,19 @@ const crypto = require('crypto');
 const root = path.join(__dirname, '..');
 const nm = path.join(root, 'node_modules');
 
+// Los archivos de texto se copian con finales de línea LF: algunos paquetes
+// (leaflet.css) vienen con CRLF, y Git en Windows los convierte al subir.
+// Sin normalizar, el archivo generado y la versión del caché offline
+// cambiaban según el sistema operativo (y fallaba el chequeo del CI).
+const TEXT_EXT = new Set(['.css', '.js', '.json', '.html', '.txt']);
 function copy(from, to){
-  fs.mkdirSync(path.dirname(path.join(root, to)), { recursive: true });
-  fs.copyFileSync(path.join(nm, from), path.join(root, to));
+  const dest = path.join(root, to);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (TEXT_EXT.has(path.extname(from))){
+    fs.writeFileSync(dest, fs.readFileSync(path.join(nm, from), 'utf8').replace(/\r\n/g, '\n'));
+  } else {
+    fs.copyFileSync(path.join(nm, from), dest);
+  }
 }
 
 function vendor(){

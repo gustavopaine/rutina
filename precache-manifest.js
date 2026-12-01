@@ -1,5 +1,5 @@
 // Generado por scripts/build.js — no editar a mano.
-self.PRECACHE_VERSION = '8e947b718cf8';
+self.PRECACHE_VERSION = '71113a9aa47e';
 self.PRECACHE_FILES = [
   "./",
   "./app.js",
