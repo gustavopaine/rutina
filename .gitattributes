@@ -1,0 +1,8 @@
+# Finales de línea LF en todos los sistemas (también en Windows): la versión
+# del caché offline es un hash del contenido, y tiene que dar igual en
+# cualquier compu y en el CI.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

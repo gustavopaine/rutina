@@ -1,7 +1,7 @@
 {
   "name": "Rutina de Verónica",
   "short_name": "Rutina Vero",
-  "description": "Rutina semanal, cumpleaños, caminata y biblioteca de música para Verónica.",
+  "description": "Rutina semanal, progreso, cumpleaños, caminata, biblioteca y ciclo. Funciona sin conexión.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -10,8 +10,64 @@
   "orientation": "portrait",
   "lang": "es",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./index.html",
+  "categories": [
+    "lifestyle",
+    "productivity",
+    "health"
+  ],
+  "shortcuts": [
+    {
+      "name": "Progreso",
+      "short_name": "Progreso",
+      "url": "./index.html?seccion=progreso",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Caminata",
+      "short_name": "Caminata",
+      "url": "./index.html?seccion=caminata",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Cumpleaños",
+      "short_name": "Cumples",
+      "url": "./index.html?seccion=cumples",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

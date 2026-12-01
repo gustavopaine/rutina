@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { gotoApp, reloadApp } = require('./helpers');
+const { gotoApp, reloadApp, openSettings } = require('./helpers');
 
 // Mockeamos Notification.requestPermission, navigator.serviceWorker.ready y
 // la respuesta del Worker para no depender de un push service real
@@ -19,6 +19,10 @@ async function setup(page, { permission = 'granted', subscribeStatus = 204 } = {
   );
   // Nivel 18: también sincroniza los días de anticipación del cumpleaños.
   await page.route(/rutina-veronica-push\.gustavopaine\.workers\.dev\/notice-days/, (route) =>
+    route.fulfill({ status: 204, body: '' })
+  );
+  // Versión 3: también los horarios de los bloques.
+  await page.route(/rutina-veronica-push\.gustavopaine\.workers\.dev\/schedule/, (route) =>
     route.fulfill({ status: 204, body: '' })
   );
   await page.addInitScript(({ permission }) => {
@@ -50,6 +54,7 @@ async function setup(page, { permission = 'granted', subscribeStatus = 204 } = {
   await gotoApp(page);
   await page.evaluate(() => localStorage.clear());
   await reloadApp(page);
+  await openSettings(page);
 }
 
 test('el botón de recordatorios aparece cuando el navegador soporta push', async ({ page }) => {

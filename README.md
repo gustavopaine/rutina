@@ -2,36 +2,29 @@
 
 [![Tests](https://github.com/gustavopaine/rutina/actions/workflows/test.yml/badge.svg)](https://github.com/gustavopaine/rutina/actions/workflows/test.yml)
 
-App de una sola sección por pestaña (sin backend para el contenido) para la
-rutina semanal de Verónica, con tema de cuarteto (Euge Quevedo). Incluye:
+PWA (app web instalable, funciona sin conexión) para la rutina semanal de
+Verónica, con tema de cuarteto (Euge Quevedo). **Versión 3** — ver
+[Novedades de la versión 3](#novedades-de-la-versión-3).
 
-- **Rutina semanal**: checklist por día (Mañana / Tarde / Noche), con progreso
-  y una racha ("🔥 N días seguidos") de días completos consecutivos — con 1
-  perdón por semana calendario, así saltear un día puntual no la corta. Al
-  cruzar un hito (5, 10, 30, 60 o 100 días) hay una celebración especial
-  (confetti grande + banner), 100% local.
-- **Cumpleaños**: lista con cuenta regresiva, editable desde la app.
-- **Caminata**: tracking GPS en vivo con mapa (Leaflet + OpenStreetMap), sin
-  costo, con un panel de estadísticas (distancia total, esta semana, este
-  mes, racha de días con caminata, mejor caminata).
-- **Biblioteca**: accesos rápidos de música + tus propios links, más una
-  "canción del día" fija (elegida por fecha), editable desde la propia
-  pestaña — agregar/editar/borrar canciones de la rotación.
-- **Clima y vestimenta**: temperatura de hoy (Viedma) y una sugerencia de
-  qué ropa llevar, en el header.
-- **Resumen semanal**: días de rutina completa, distancia y cantidad de
-  caminatas — aparece solo al mirar la pestaña Domingo.
-- **Recordatorios push**: aviso real (llega aunque la app esté cerrada)
-  todos los días al arrancar cada bloque de la rutina, más un aviso de
-  cumpleaños con anticipación configurable (1-7 días) — ver
-  [Recordatorios push](#recordatorios-push) más abajo. Es la única parte de
-  la app con una piecita server-side (un Worker de Cloudflare, gratis), todo
-  lo demás sigue sin backend.
-- **Calendario Menstrual**: pestaña 🩸 Ciclo — registrar inicio/fin de cada
-  período, día actual del ciclo, fase (menstruación / ventana fértil /
-  otro), próxima fecha estimada de período y de ventana fértil, y
-  promedios de duración sobre el historial cargado. Dato sensible: 100%
-  local, nunca se sincroniza al Worker bajo ninguna circunstancia.
+- **Rutina semanal**: checklist por día con progreso, racha ("🔥 N días
+  seguidos", con 1 perdón por semana) y celebraciones. **100% configurable
+  desde la app**: tareas, y también bloques (nombre, emoji, horario, hora de
+  inicio), su orden, agregar/borrar bloques, copiar un día a otros días y
+  volver a la rutina de fábrica. El bloque en curso se marca "Ahora".
+- **Progreso** 📊: calendario mensual con el % cumplido de cada día, racha
+  actual y mejor racha, promedio de 30 días, qué días de la semana cuestan
+  más, tareas que más se saltean y kilómetros caminados por semana.
+- **Caminata**: GPS en vivo con mapa (Leaflet + OpenStreetMap) y
+  estadísticas. El mapa funciona sin señal en zonas ya vistas.
+- **Biblioteca**, **Cumpleaños**, **Calendario Menstrual** (100% local).
+- **Clima y vestimenta** en el encabezado, para la ciudad que elijas.
+- **Ajustes** ⚙️: modo claro/oscuro/automático, reducir animaciones, nombre,
+  ubicación del clima, recordatorios, respaldo, frases motivacionales,
+  estado del almacenamiento y borrar todo.
+- **Recordatorios push** a la hora de inicio de cada bloque (la que
+  configures) y antes de cada cumpleaños, aunque la app esté cerrada.
+- **Respaldo en la nube cifrado de punta a punta** + exportar/importar a
+  archivo. Restaurar en otro teléfono con un código de respaldo.
 
 ## Cómo abrirla
 
@@ -83,33 +76,41 @@ Sources: [MagicBell — PWA iOS Limitations and Safari Support (2026)](https://w
 
 ## Estructura de archivos
 
+Sin bundler ni paso de compilación obligatorio: el navegador carga los
+archivos tal cual (módulos ES nativos).
+
 ```
-index.html          Estructura de la página
-styles.css           Todos los estilos
-logic.js              Lógica pura sin DOM (fechas, distancia GPS) — testeable
-app.js                Datos "de fábrica" + resto de la lógica de la app
-manifest.json         Metadatos para instalar como PWA
-service-worker.js     Caché offline del "app shell" + recordatorios push
-icons/                Íconos de la PWA (192, 512, maskable)
-tests/                Tests automáticos (Node, sin dependencias)
-cloudflare/            Worker que manda los recordatorios push y el aviso de
-                       cumpleaños (Nivel 16-17) — no forma parte del sitio
-                       publicado en GitHub Pages, se deployea aparte. Ver
-                       "Recordatorios push" abajo.
+index.html             Estructura de la página
+styles.css             Estilos (tokens de color para tema claro/oscuro)
+logic.js               Lógica pura sin DOM (fechas, rachas, estadísticas,
+                       ciclo, distancia GPS) — testeada con Node
+app.js                 Punto de entrada: orden de arranque explícito
+js/core/               Infraestructura: store.js (almacenamiento, versión de
+                       esquema y migraciones), settings.js (preferencias y
+                       tema), nav.js (navegación), ui.js, effects.js
+js/features/           Un módulo por sección: routine.js / routine-view.js,
+                       progress.js, settings-view.js, cloud.js, reminders.js,
+                       walk.js, library.js, birthdays.js, cycle.js, …
+js/data/defaults.js    Datos "de fábrica" (rutina semilla, cumpleaños, colores)
+js/lib/logic.js        Puente de módulo a logic.js
+vendor/                Leaflet y tipografías (generado por npm run build)
+precache-manifest.js   Lista de archivos para offline (generado)
+service-worker.js      Offline, actualización, caché de mapas, push
+manifest.json          Metadatos de la PWA (+ accesos directos del ícono)
+cloudflare/            Worker: recordatorios push + respaldo cifrado
+tests/                 Tests de lógica (Node) y de interfaz (Playwright)
 ```
 
 ## Cómo editar contenido
 
 - **Cumpleaños**: se editan directo desde la pestaña "🎂 Cumples" (agregar,
   editar, borrar). No hace falta tocar código.
-- **Rutina semanal** (horarios y tareas de cada día): las tareas de cada
-  bloque (Mañana/Tarde/Noche) se agregan, editan y borran directo desde la
-  app, con los botones ✏️ / ✕ / "+ Agregar tarea" de cada bloque. Los
-  bloques en sí (cuáles hay y su horario) y los días de la semana quedan
-  fijos y se editan en `app.js`, dentro del bloque marcado `DATOS
-  EDITABLES`, en la constante `DEFAULT_DATA` — esa es solo la "semilla"
-  con la que arranca la app la primera vez; después de eso, los cambios
-  hechos desde la app tienen prioridad y viven en `localStorage`.
+- **Rutina semanal**: todo desde la app. Tareas con ✏️ / ✕ / "+ Agregar
+  tarea"; bloques con **⚙️ Editar bloques** (arriba de cada día): nombre,
+  emoji, texto del horario, hora de inicio (la usan los recordatorios),
+  subir/bajar, agregar, borrar, copiar el día a otros días y volver a la
+  rutina de fábrica. La semilla de fábrica vive en `js/data/defaults.js`
+  (`DEFAULT_DATA`).
 - **Ítems de Biblioteca** que agregaste vos, y la **rotación de "canción del
   día"**: se editan y borran desde la propia pestaña "🎵 Biblioteca"
   (Nivel 20 — antes la canción del día era fija, hardcodeada en `app.js`).
@@ -123,51 +124,40 @@ cloudflare/            Worker que manda los recordatorios push y el aviso de
   al nombre, arriba de todo. Se guarda en `localStorage` y viaja en
   exportar/importar datos (Nivel 23).
 - **Frases motivacionales** de la celebración de bloque completo: se
-  agregan, editan y borran desde el pie de página ("✏️ Frases
-  motivacionales"), mismo patrón que Biblioteca/Cumpleaños. Arranca con
+  agregan, editan y borran desde ⚙️ Ajustes → Frases motivacionales, mismo patrón que Biblioteca/Cumpleaños. Arranca con
   un banco de 34 frases curadas; si el banco queda vacío, la celebración
   muestra un texto genérico de respaldo (Nivel 23).
 
-## Tests automáticos
-
-Hay dos niveles de tests:
-
-- **Lógica pura** (`tests/*.test.js`): cálculo de días para un cumpleaños,
-  distancia GPS, formato de tiempo, mensajes de error de ubicación —
-  vive en `logic.js`, sin DOM, sin dependencias. Se corre con:
-
-  ```
-  npm test
-  ```
-
-- **UI de punta a punta** (`tests/ui/*.spec.js`, con
-  [Playwright](https://playwright.dev)): abre la app en un navegador de
-  verdad y prueba los flujos completos — tildar y persistir el checklist,
-  el reinicio diario, agregar/editar/borrar tareas de la rutina, cumpleaños
-  y biblioteca (con sus confirmaciones), navegación por teclado de las
-  pestañas, y la pantalla de error si algo falla al cargar. Requiere
-  instalar el navegador una vez (`npx playwright install chromium`) y
-  correrse con:
-
-  ```
-  npm run test:ui
-  ```
-
-  Estos tests levantan su propio servidor local (`scripts/dev-server.js`,
-  sin dependencias) y bloquean las llamadas a fuentes/mapa externos para no
-  depender de la conexión a internet.
-
-`npm run test:all` corre ambos. El hook de pre-commit solo corre `npm test`
-(la lógica pura, rápida) — los de UI son más lentos y se corren a mano
-cuando conviene.
-
-Hay un hook de pre-commit (versionado en `.githooks/`, no en `.git/hooks/`
-que no viaja con el repo) que corre `npm test` antes de cada commit y lo
-cancela si algo falla. Se activa una sola vez por clon con:
+## Desarrollo y tests
 
 ```
-git config core.hooksPath .githooks
+npm install                 # una vez
+npx playwright install chromium   # una vez, para los tests de interfaz
+node scripts/dev-server.js  # http://localhost:5173
+
+npm run build     # regenera vendor/ y precache-manifest.js (correr después
+                  # de cambiar cualquier archivo de la app)
+npm run lint      # ESLint
+npm test          # lógica pura + Worker + manifiesto offline (rápido)
+npm run test:ui   # interfaz de punta a punta con Playwright
+npm run test:all  # todo
 ```
+
+- **Lógica pura** (`tests/*.test.js`): fechas, rachas, estadísticas,
+  ciclo, distancia GPS, validación de rutina.
+- **Worker** (`cloudflare/test/`): autenticación por token, horarios,
+  cumpleaños, respaldo, limpieza de suscripciones muertas — con KV en
+  memoria, sin Cloudflare.
+- **Manifiesto offline** (`tests/precache.test.js`): falla si un archivo de
+  la app cambió o se agregó sin correr `npm run build`.
+- **Interfaz** (`tests/ui/*.spec.js`): checklist, rutina y bloques, Progreso,
+  Ajustes y tema oscuro, recordatorios, respaldo cifrado (sube cifrado y
+  otro "teléfono" restaura con el código), migraciones, importación
+  corrupta, y la app abriendo **sin conexión** con mapa y tipografías.
+
+El CI (GitHub Actions) corre lint, todos los tests y verifica que
+`vendor/` y `precache-manifest.js` estén al día. El hook de pre-commit
+(`git config core.hooksPath .githooks`) corre `npm test`.
 
 ## Dónde vive cada dato
 
@@ -182,94 +172,64 @@ la rutina, ni el historial de caminatas, ni el Calendario Menstrual viajan
 nunca fuera del dispositivo (este último, nunca bajo ninguna circunstancia
 — ver Nivel 21 más abajo).
 
-Para no perder esos datos, usá los botones **⬇️ Exportar datos** / **⬆️
-Importar datos** al pie de la app: exportan/restauran un archivo `.json` con
+Para no perder esos datos: **⚙️ Ajustes → Respaldo en la nube** (cifrado,
+automático, se restaura en otro teléfono con el código de respaldo) o
+**⬇️ Exportar datos** / **⬆️ Importar datos** (archivo .json). La app
+además le pide al navegador "almacenamiento persistente" para que Android
+no borre los datos si se queda sin espacio. Los botones de archivo están
+en Ajustes y: exportan/restauran un archivo `.json` con
 el checklist, el historial de caminatas, la biblioteca, los cumpleaños, el
 Calendario Menstrual, el nombre del header y el banco de frases
 motivacionales.
 
-## Recordatorios push
+## Recordatorios push y respaldo en la nube (Worker)
 
-Con el botón **🔔 Activar recordatorios** (pie de página), la app manda un
-push real al arrancar cada bloque de la rutina — Mañana, Tarde y Noche,
-hora Argentina, **todos los días de la semana** (6:00/12:30/19:00 lunes a
-viernes; 9:00/14:00/21:00 sábado y domingo, horarios propios porque esos
-bloques son "Libre", sin horario fijo real) — que llega **aunque la app
-esté completamente cerrada**. El aviso es "ciego": solo dice qué bloque
-arrancó, no sabe qué tareas tenés tildadas (así el contenido de la rutina
-nunca sale del dispositivo).
+Con **⚙️ Ajustes → 🔔 Activar recordatorios**, el teléfono recibe un push
+**a la hora de inicio de cada bloque** (la que se configure en Rutina →
+⚙️ Editar bloques; por defecto 6:00/12:30/19:00 de lunes a viernes y
+9:00/14:00/21:00 el fin de semana, hora Argentina) y un aviso de
+cumpleaños con 1 a 7 días de anticipación, aunque la app esté cerrada. El
+aviso es "ciego": al servidor solo viajan nombres de bloque y horas, nunca
+las tareas ni lo tildado.
 
-El mismo botón también activa un **aviso de cumpleaños** ("🎂 Mañana
-cumple: {nombre(s)}", o "🎂 En N días cumple: …" si se eligió más de un
-día), con anticipación configurable de 1 a 7 días (select que aparece al
-lado del botón una vez activado, 1 día por defecto). Al activar
-recordatorios (y en cada alta/edición/baja de un cumpleaños, o cambio de
-anticipación, mientras sigan activos) la app sincroniza la lista actual de
-cumpleaños (solo nombre/día/mes, nunca año ni categoría) y esa preferencia
-al Worker; al desactivar, se borra todo eso de la KV.
+El **respaldo en la nube** usa el mismo Worker: guarda solo datos
+**cifrados en el teléfono** (AES-GCM, clave derivada del código de
+respaldo con PBKDF2) bajo un identificador también derivado del código. El
+servidor no puede leerlos. El Calendario Menstrual queda afuera salvo que
+se active explícitamente en Ajustes.
 
-Como la app no tiene servidor propio, esto necesita sí o sí una piecita
-externa que dispare el envío a la hora justa (ninguna magia de PWA lo
-resuelve sin backend). Se implementó como un **Worker de Cloudflare**
-(gratis, sin tarjeta) en `cloudflare/`, con 5 Cron Triggers — el máximo
-del plan free por cuenta: 3 de semana, 1 diario para el aviso de
-cumpleaños, y **1 combinado para los 3 bloques de fin de semana**
-(dispara en varios horarios/días y el código decide adentro cuál de los
-tres mensajes corresponde, o si no corresponde ninguno) — y un KV
-namespace donde se guardan la suscripción del celular, la lista de
-cumpleaños y la anticipación elegida. Ese Worker **no se deployea solo**
-ni desde el CI de este repo — es un setup manual, una sola vez:
+Seguridad (v3): al suscribirse, el teléfono genera un token secreto y el
+Worker guarda solo su hash; `/birthdays`, `/notice-days`, `/schedule` y
+`/unsubscribe` exigen ese token (antes cualquiera con la URL podía pisar
+la lista de cumpleaños). Teléfonos suscriptos con versiones anteriores se
+re-registran solos con token al abrir la app.
+
+### Setup / actualización del Worker (manual)
 
 ```
 cd cloudflare
 npm install
+npm test --prefix ..        # opcional: tests del Worker
 
-# 1) Generar el par de claves VAPID (público/privado)
+# Solo la primera vez:
 npx web-push generate-vapid-keys
-
-# 2) Login en tu cuenta de Cloudflare (abre el navegador)
 npx wrangler login
-
-# 3) Crear el KV namespace y completar su id en wrangler.toml
-npx wrangler kv namespace create SUBSCRIPTIONS
-
-# 4) Completar en wrangler.toml: VAPID_PUBLIC_KEY (de 1) y ALLOWED_ORIGIN
-#    Completar en app.js: la misma VAPID_PUBLIC_KEY y PUSH_SERVER_URL
-#    (la URL que imprime `wrangler deploy` en el paso 5, algo como
-#    https://rutina-veronica-push.<tu-cuenta>.workers.dev)
-
-# 5) Cargar la clave PRIVADA como secreto (nunca va en un archivo del repo)
+npx wrangler kv namespace create SUBSCRIPTIONS   # id → wrangler.toml
 npx wrangler secret put VAPID_PRIVATE_KEY
+# Completar VAPID_PUBLIC_KEY / ALLOWED_ORIGIN en wrangler.toml y
+# VAPID_PUBLIC_KEY / PUSH_SERVER_URL en js/features/reminders.js
 
-# 6) Deploy
+# Cada vez que cambia el Worker (incluida la v3):
 npx wrangler deploy
 ```
 
-La clave privada VAPID es lo único sensible de todo esto — vive solo como
-secreto de Cloudflare, nunca en el repo (que es público). Ninguno de los
-endpoints (`/subscribe`, `/unsubscribe`, `/birthdays`, `/notice-days`)
-tiene autenticación (nadie más lo necesita: es un solo dispositivo
-suscripto) — el Worker nunca devuelve lo que tiene guardado, solo lo usa
-para mandar el push. El peor caso si alguien encuentra y usa mal
-`/subscribe` o `/unsubscribe` es que los recordatorios dejen de llegar
-hasta volver a tocar "Activar". Con `/birthdays` (y, en menor medida,
-`/notice-days`) el peor caso es un poco peor: mientras haya una
-suscripción activa, cualquiera puede sobrescribir la lista de cumpleaños
-con nombres inventados (o cambiar la anticipación del aviso), y esos
-nombres van a aparecer tal cual en el próximo push de cumpleaños real
-("🎂 Mañana cumple: …") — molesto, pero sin exponer ni comprometer ningún
-dato existente. Sincronizar cumpleaños de por sí ya es
-una ampliación real del modelo de privacidad (nombres y fechas de
-nacimiento reales, ahora en la KV de Cloudflare además del dispositivo),
-aceptada porque ese dato ya es público de cualquier forma (el sitio no
-tiene login) y se borra al desactivar recordatorios.
-
-Ver `docs/specs/2026-08-18-recordatorios-push.md` (Nivel 16),
-`docs/specs/2026-08-18-nivel17-racha-cumples-caminata.md` (Nivel 17) y
-`docs/specs/2026-08-19-nivel18-finde-cumples-config-perdones-dependabot.md`
-(Nivel 18) para el diseño completo (qué quedó afuera a propósito:
-recordatorio por tarea individual, más de un dispositivo suscripto,
-cantidad de perdones configurable, gráfico de caminatas).
+**Importante para la v3:** hay que volver a desplegar el Worker
+(`npx wrangler deploy`). El `wrangler.toml` nuevo reemplaza los 5 crons
+fijos por uno solo cada 15 minutos (lee los horarios de cada bloque) —
+libera el cupo del plan gratis. Hasta desplegarlo, los recordatorios
+siguen andando con los horarios viejos, pero los horarios personalizados
+y el respaldo en la nube no (la app avisa "el servidor todavía no tiene
+el respaldo habilitado").
 
 ## Roadmap (niveles)
 
@@ -466,3 +426,38 @@ El proyecto avanza por niveles definidos junto con el usuario:
   genérico de respaldo. Ver
   `docs/specs/2026-08-20-nivel23-nombre-editable-frases-motivacionales.md`
   para el diseño completo.
+
+## Novedades de la versión 3
+
+Objetivo: pasar de prototipo que creció por niveles a un proyecto
+profesional y robusto. Diseño completo en
+`docs/specs/2026-12-01-v3-profesional.md`.
+
+**Base técnica**
+- `app.js` (≈2500 líneas, todo global) dividido en 23 módulos ES con
+  imports explícitos y arranque ordenado en un solo lugar.
+- Capa de almacenamiento con registro único de claves, versión de esquema
+  y migraciones; datos dañados se reparan al cargar en vez de romper la
+  app; importar un backup valida todo antes de escribir (todo o nada).
+- Almacenamiento persistente solicitado al navegador.
+- Offline completo: tipografías y Leaflet incluidos en la app (antes
+  CDNs), caché de mosaicos del mapa, precache versionado automáticamente
+  por contenido, y aviso "Hay una versión nueva · Actualizar".
+- Worker con autenticación por token, validaciones de tamaño, un solo cron.
+- ESLint, tests del Worker, test del manifiesto offline, CI con build
+  reproducible. De 76+70 tests a 105+91.
+- Auditoría de contraste WCAG AA en todas las pantallas y ambos temas:
+  se corrigieron fallas que venían de antes (grises de etiquetas, naranja
+  de pestañas y botones).
+
+**Funciones nuevas**
+- Pantalla de Ajustes; modo oscuro / automático; reducir animaciones.
+- Progreso: calendario, rachas, promedios, días difíciles, tareas
+  salteadas, caminatas por semana.
+- Rutina 100% configurable (bloques, horarios, orden, copiar días) y
+  marca de bloque "Ahora".
+- Recordatorios a la hora de cada bloque configurada.
+- Respaldo en la nube cifrado de punta a punta + restaurar con código.
+- Ubicación del clima elegible (buscador o GPS).
+- Accesos directos en el ícono de la app (Progreso, Caminata, Cumples).
+

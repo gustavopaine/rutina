@@ -7,13 +7,23 @@
 <meta name="description" content="Rutina semanal, cumpleaños, caminata y biblioteca de música para Verónica.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#FF8A3D">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.json">
+<script>
+  // Aplica el tema guardado antes de pintar (evita el "flash" claro al abrir en modo oscuro).
+  (function(){
+    try{
+      var s = JSON.parse(localStorage.getItem('veronica-settings') || '{}');
+      var t = s.theme === 'dark' || s.theme === 'light' ? s.theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.dataset.theme = t;
+      if (s.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.dataset.motion = 'reduced';
+    }catch(e){}
+  })();
+</script>
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<!-- Tipografías y mapa incluidos en la app (vendor/): funcionan offline, sin CDNs. Leaflet se carga recién al abrir Caminata. -->
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
 <link rel="stylesheet" href="styles.css">
 <style>
   /* Estilos de emergencia, independientes de styles.css: si ese archivo
@@ -37,7 +47,7 @@
       if (el) el.hidden = false;
     }
     window.addEventListener('error', function(ev){
-      if (ev && ev.filename && /\/(logic|app)\.js/.test(ev.filename)) showFatalError();
+      if (ev && ev.filename && /\/(logic|app)\.js|\/js\//.test(ev.filename)) showFatalError();
     }, true);
     window.addEventListener('load', function(){
       setTimeout(function(){
@@ -69,6 +79,7 @@
       <div class="app-header-sub">Cuarteto a pleno · Euge Quevedo</div>
     </div>
     <div id="weatherCard" class="weather-card" hidden></div>
+    <button type="button" id="settingsBtn" class="header-icon-btn" aria-label="Ajustes" aria-pressed="false">⚙️</button>
   </header>
 
   <div id="dayTabsWrap">
@@ -82,33 +93,13 @@
 
   <footer>
     <p>Tocá o presioná Enter en cada casillero para marcarlo como hecho 🎧<br>¡A puro ritmo toda la semana!</p>
-    <div class="backup-actions">
-      <button type="button" id="exportBtn" class="backup-btn">⬇️ Exportar datos</button>
-      <button type="button" id="importBtn" class="backup-btn">⬆️ Importar datos</button>
-      <input type="file" id="importFile" accept="application/json" hidden>
-      <button type="button" id="reminderBtn" class="backup-btn" hidden>🔔 Activar recordatorios</button>
-    </div>
-    <p id="reminderStatus" class="reminder-status" role="status" aria-live="polite"></p>
-    <div id="noticeDaysWrap" class="notice-days-wrap" hidden>
-      <label for="noticeDaysInput">🎂 Avisar cumpleaños con</label>
-      <select id="noticeDaysInput">
-        <option value="1">1 día</option>
-        <option value="2">2 días</option>
-        <option value="3">3 días</option>
-        <option value="4">4 días</option>
-        <option value="5">5 días</option>
-        <option value="6">6 días</option>
-        <option value="7">7 días</option>
-      </select>
-      <span>de anticipación</span>
-    </div>
-    <div id="phrasesSection"></div>
+    <p class="footer-hint">Respaldo, recordatorios y preferencias: tocá ⚙️ arriba a la derecha.</p>
   </footer>
 </div>
 
 <nav class="bottom-nav" id="bottomNav" role="tablist" aria-label="Secciones de la app"></nav>
 
 <script src="logic.js" defer></script>
-<script src="app.js" defer></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

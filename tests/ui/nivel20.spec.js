@@ -164,16 +164,21 @@ test.describe('hito de racha', () => {
     // encolar un segundo show() y duplicar el confetti/banner/anuncio.
     await page.evaluate(() => window.celebrateStreakMilestone(0));
 
-    const announceCount = await page.evaluate(() => {
+    const announceCount = await page.evaluate(async () => {
+      // Con módulos ES announce() ya no es un global que se pueda envolver:
+      // contamos cada escritura en la región aria-live que usa por dentro.
       let count = 0;
-      const original = window.announce;
-      window.announce = (...args) => { count++; return original.apply(window, args); };
+      const live = document.getElementById('srAnnouncer');
+      const observer = new MutationObserver((records) => { count += records.filter(r => r.type === 'childList').length; });
+      observer.observe(live, { childList: true });
 
       window.celebrateBlockComplete('Mañana'); // ocupa el banner
       window.celebrateStreakMilestone(5); // se encola (banner ocupado)
       window.celebrateStreakMilestone(5); // re-entrante: no debería encolar otro
       window.dismissCelebrationBanner(); // Nivel 23: dispara la encolada, como si el usuario la tocara
 
+      await new Promise((r) => setTimeout(r, 0)); // dejar que el observer entregue los registros
+      observer.disconnect();
       return count;
     });
 
@@ -200,28 +205,28 @@ test.describe('canción del día editable', () => {
     await page.locator('#songTitleInput').fill('Tema de prueba');
     await page.locator('#songUrlInput').fill('https://example.com/tema-test');
     await page.locator('#songAddBtn').click();
-    await expect(page.getByText('Tema de prueba')).toBeVisible();
+    await expect(page.locator('#songItemsList').getByText('Tema de prueba')).toBeVisible();
 
     const row = page.locator('#songItemsList .lib-item', { hasText: 'Tema de prueba' });
     await row.locator('.lib-edit').click();
     await expect(page.locator('#songTitleInput')).toHaveValue('Tema de prueba');
     await page.locator('#songTitleInput').fill('Tema editado');
     await page.locator('#songAddBtn').click();
-    await expect(page.getByText('Tema editado')).toBeVisible();
+    await expect(page.locator('#songItemsList').getByText('Tema editado')).toBeVisible();
 
     page.once('dialog', (dialog) => dialog.accept());
     await page.locator('#songItemsList .lib-item', { hasText: 'Tema editado' }).locator('.lib-del').click();
-    await expect(page.getByText('Tema editado')).not.toBeVisible();
+    await expect(page.locator('#songItemsList').getByText('Tema editado')).not.toBeVisible();
   });
 
   test('los cambios en la rotación persisten entre recargas', async ({ page }) => {
     await page.locator('#songTitleInput').fill('Tema persistente');
     await page.locator('#songUrlInput').fill('https://example.com/persistente');
     await page.locator('#songAddBtn').click();
-    await expect(page.getByText('Tema persistente')).toBeVisible();
+    await expect(page.locator('#songItemsList').getByText('Tema persistente')).toBeVisible();
 
     await reloadApp(page);
     await page.getByRole('tab', { name: 'Biblioteca' }).click();
-    await expect(page.getByText('Tema persistente')).toBeVisible();
+    await expect(page.locator('#songItemsList').getByText('Tema persistente')).toBeVisible();
   });
 });
